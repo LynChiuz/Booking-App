@@ -40,11 +40,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertAppointmentSchema.parse(req.body);
       
-      // Check for time slot conflicts
+      // Check for time slot conflicts - check for any overlap
       const existingAppointments = await storage.getAppointmentsByDate(validatedData.date);
-      const hasConflict = existingAppointments.some(
-        apt => apt.startTime === validatedData.startTime
-      );
+      const newStart = new Date(`2000-01-01T${validatedData.startTime}`);
+      const newEnd = new Date(`2000-01-01T${validatedData.endTime}`);
+      
+      const hasConflict = existingAppointments.some(apt => {
+        const existingStart = new Date(`2000-01-01T${apt.startTime}`);
+        const existingEnd = new Date(`2000-01-01T${apt.endTime}`);
+        
+        // Check for overlap: new appointment starts before existing ends AND new appointment ends after existing starts
+        return (newStart < existingEnd && newEnd > existingStart);
+      });
 
       if (hasConflict) {
         return res.status(409).json({ 

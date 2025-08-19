@@ -1,21 +1,24 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
 import { DateSelector } from "@/components/date-selector";
 import { ScheduleGrid } from "@/components/schedule-grid";
 import { StatsSidebar } from "@/components/stats-sidebar";
 import { BookingModal } from "@/components/booking-modal";
+import { CustomBookingModal } from "@/components/custom-booking-modal";
 import { CancelModal } from "@/components/cancel-modal";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { getTodayString } from "@/lib/date-utils";
 import { getEndTime, canCancelAppointment } from "@/lib/time-utils";
-import { Calendar, CheckCircle } from "lucide-react";
+import { Calendar, CheckCircle, CalendarPlus } from "lucide-react";
 import type { Appointment } from "@shared/schema";
 
 export default function Home() {
   const [selectedDate, setSelectedDate] = useState(getTodayString());
   const [selectedTime, setSelectedTime] = useState("");
   const [showBookingModal, setShowBookingModal] = useState(false);
+  const [showCustomBookingModal, setShowCustomBookingModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [appointmentToCancel, setAppointmentToCancel] = useState<Appointment | null>(null);
   const { toast } = useToast();
@@ -35,14 +38,16 @@ export default function Home() {
   // Create appointment mutation
   const createAppointmentMutation = useMutation({
     mutationFn: async (data: {
+      startTime?: string;
+      endTime?: string;
       customerName: string;
       customerPhone: string;
       customerNote: string;
     }) => {
       const appointmentData = {
         date: selectedDate,
-        startTime: selectedTime,
-        endTime: getEndTime(selectedTime),
+        startTime: data.startTime || selectedTime,
+        endTime: data.endTime || getEndTime(selectedTime),
         customerName: data.customerName,
         customerPhone: data.customerPhone,
         customerNote: data.customerNote,
@@ -54,6 +59,7 @@ export default function Home() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/appointments', selectedDate] });
       setShowBookingModal(false);
+      setShowCustomBookingModal(false);
       setSelectedTime("");
       toast({
         title: "Thành công",
@@ -131,6 +137,16 @@ export default function Home() {
     createAppointmentMutation.mutate(data);
   };
 
+  const handleCustomBookingSubmit = (data: {
+    startTime: string;
+    endTime: string;
+    customerName: string;
+    customerPhone: string;
+    customerNote: string;
+  }) => {
+    createAppointmentMutation.mutate(data);
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -147,6 +163,14 @@ export default function Home() {
               </div>
             </div>
             <div className="flex items-center space-x-4">
+              <Button 
+                onClick={() => setShowCustomBookingModal(true)}
+                className="flex items-center space-x-2"
+                data-testid="button-custom-booking"
+              >
+                <CalendarPlus className="w-4 h-4" />
+                <span>Đặt Lịch Tự Do</span>
+              </Button>
               <div className="flex items-center space-x-2 text-gray-600">
                 <Calendar className="w-5 h-5" />
                 <span className="text-sm font-medium">Quản trị viên</span>
@@ -189,6 +213,14 @@ export default function Home() {
         selectedTime={selectedTime}
         selectedDate={selectedDate}
         onSubmit={handleBookingSubmit}
+        isLoading={createAppointmentMutation.isPending}
+      />
+
+      <CustomBookingModal
+        isOpen={showCustomBookingModal}
+        onClose={() => setShowCustomBookingModal(false)}
+        selectedDate={selectedDate}
+        onSubmit={handleCustomBookingSubmit}
         isLoading={createAppointmentMutation.isPending}
       />
 
