@@ -157,18 +157,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const deleted = await storage.deleteAppointment(id);
-      if (!deleted) {
+      const cancelled = await storage.cancelAppointment(id);
+      if (!cancelled) {
         return res.status(404).json({ 
           message: "Không tìm thấy lịch hẹn để hủy" 
         });
       }
 
-      res.json({ message: "Hủy lịch hẹn thành công" });
+      res.json({ message: "Hủy lịch hẹn thành công và đã lưu vào lịch sử" });
     } catch (error) {
       console.error("Error canceling appointment:", error);
       res.status(500).json({ 
         message: "Lỗi server khi hủy lịch hẹn" 
+      });
+    }
+  });
+
+  // GET /api/cancelled-appointments?date=YYYY-MM-DD
+  app.get("/api/cancelled-appointments", async (req, res) => {
+    try {
+      const date = req.query.date as string;
+      
+      if (!date) {
+        return res.status(400).json({ 
+          message: "Tham số date là bắt buộc (định dạng: YYYY-MM-DD)" 
+        });
+      }
+
+      // Validate date format
+      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+      if (!dateRegex.test(date)) {
+        return res.status(400).json({ 
+          message: "Định dạng ngày không hợp lệ. Sử dụng YYYY-MM-DD" 
+        });
+      }
+
+      const cancelledAppointments = await storage.getCancelledAppointmentsByDate(date);
+      res.json(cancelledAppointments);
+    } catch (error) {
+      console.error("Error getting cancelled appointments:", error);
+      res.status(500).json({ 
+        message: "Lỗi server khi lấy danh sách lịch hẹn đã hủy" 
       });
     }
   });
