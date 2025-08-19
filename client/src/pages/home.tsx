@@ -11,7 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { getTodayString } from "@/lib/date-utils";
 import { getEndTime, canCancelAppointment } from "@/lib/time-utils";
-import { Calendar, CheckCircle, CalendarPlus } from "lucide-react";
+import { Calendar, CheckCircle, CalendarPlus, List } from "lucide-react";
+import { Link } from "wouter";
 import type { Appointment } from "@shared/schema";
 
 export default function Home() {
@@ -176,6 +177,12 @@ export default function Home() {
               </div>
             </div>
             <div className="flex items-center space-x-4">
+              <Link href="/appointments">
+                <Button variant="outline" data-testid="button-view-all">
+                  <List className="w-4 h-4 mr-2" />
+                  Xem tất cả
+                </Button>
+              </Link>
               <Button 
                 onClick={() => setShowCustomBookingModal(true)}
                 className="flex items-center space-x-2"

@@ -32,6 +32,8 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
   const [customerNote, setCustomerNote] = useState("");
   const [timeError, setTimeError] = useState("");
   const [dateError, setDateError] = useState("");
+  const [nameError, setNameError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
 
   // Update appointmentDate when selectedDate changes
   useEffect(() => {
@@ -55,6 +57,57 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
     }
 
     setDateError("");
+    return true;
+  };
+
+  const validateName = (name: string): boolean => {
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setNameError("Vui lòng nhập tên");
+      return false;
+    }
+    
+    if (trimmedName.length < 2) {
+      setNameError("Tên phải có ít nhất 2 ký tự");
+      return false;
+    }
+    
+    if (trimmedName.length > 50) {
+      setNameError("Tên không được quá 50 ký tự");
+      return false;
+    }
+    
+    // Check for valid characters (letters, spaces, Vietnamese characters)
+    const nameRegex = /^[a-zA-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơƯĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀỀỂưăạảấầẩẫậắằẳẵặẹẻẽềềểỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụủứừỬỮỰỲỴÝỶỸửữựỳỵýỷỹ\s]+$/;
+    if (!nameRegex.test(trimmedName)) {
+      setNameError("Tên chỉ được chứa chữ cái và khoảng trắng");
+      return false;
+    }
+    
+    setNameError("");
+    return true;
+  };
+
+  const validatePhone = (phone: string): boolean => {
+    const trimmedPhone = phone.trim();
+    
+    // Phone is optional, so empty is valid
+    if (!trimmedPhone) {
+      setPhoneError("");
+      return true;
+    }
+    
+    // Remove all spaces and dashes for validation
+    const cleanPhone = trimmedPhone.replace(/[\s\-]/g, '');
+    
+    // Check Vietnamese phone number format
+    const phoneRegex = /^(\+84|84|0)(3|5|7|8|9)\d{8}$/;
+    if (!phoneRegex.test(cleanPhone)) {
+      setPhoneError("Số điện thoại không hợp lệ (VD: 0912345678)");
+      return false;
+    }
+    
+    setPhoneError("");
     return true;
   };
 
@@ -119,11 +172,12 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!customerName.trim()) {
-      return;
-    }
+    const isValidDate = validateDate(appointmentDate);
+    const isValidTime = validateTime(startTime, appointmentDate);
+    const isValidName = validateName(customerName);
+    const isValidPhone = validatePhone(customerPhone);
 
-    if (!validateDate(appointmentDate) || !validateTime(startTime, appointmentDate)) {
+    if (!isValidDate || !isValidTime || !isValidName || !isValidPhone) {
       return;
     }
 
@@ -147,6 +201,8 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
     setCustomerNote("");
     setTimeError("");
     setDateError("");
+    setNameError("");
+    setPhoneError("");
     onClose();
   };
 
@@ -229,10 +285,24 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
               type="text"
               required
               value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
+              onChange={(e) => {
+                setCustomerName(e.target.value);
+                if (e.target.value.trim()) {
+                  validateName(e.target.value);
+                } else {
+                  setNameError("");
+                }
+              }}
               placeholder="Nhập tên của bạn"
+              className={nameError ? "border-red-500" : ""}
               data-testid="input-customer-name"
             />
+            {nameError && (
+              <div className="flex items-center space-x-1 mt-1">
+                <AlertCircle className="w-4 h-4 text-red-500" />
+                <span className="text-sm text-red-600">{nameError}</span>
+              </div>
+            )}
           </div>
 
           <div>
@@ -243,10 +313,20 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
               id="customerPhone"
               type="tel"
               value={customerPhone}
-              onChange={(e) => setCustomerPhone(e.target.value)}
-              placeholder="Số điện thoại liên hệ"
+              onChange={(e) => {
+                setCustomerPhone(e.target.value);
+                validatePhone(e.target.value);
+              }}
+              placeholder="VD: 0912345678"
+              className={phoneError ? "border-red-500" : ""}
               data-testid="input-customer-phone"
             />
+            {phoneError && (
+              <div className="flex items-center space-x-1 mt-1">
+                <AlertCircle className="w-4 h-4 text-red-500" />
+                <span className="text-sm text-red-600">{phoneError}</span>
+              </div>
+            )}
           </div>
 
           <div>

@@ -2,7 +2,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Appointment } from "@shared/schema";
 import { getEndTime, isTimeSlotPast, canCancelAppointment } from "@/lib/time-utils";
-import { Plus, X, Clock } from "lucide-react";
+import { Plus, X, Clock, Eye } from "lucide-react";
+import { Link } from "wouter";
 
 interface TimeSlotCardProps {
   time: string;
@@ -41,7 +42,17 @@ export function TimeSlotCard({ time, date, appointment, onBookSlot, onCancelAppo
             <div className="font-semibold text-red-800">{time}</div>
             <div className="text-sm text-red-600">30 phút</div>
           </div>
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-1">
+            <Link href={`/appointment/${appointment.id}`}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-blue-600 hover:text-blue-800 p-1"
+                data-testid={`button-view-${time}`}
+              >
+                <Eye className="w-4 h-4" />
+              </Button>
+            </Link>
             {canCancel && (
               <Button
                 variant="ghost"
