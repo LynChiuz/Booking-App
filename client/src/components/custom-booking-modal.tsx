@@ -217,7 +217,7 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[90vh]">
         <DialogHeader>
           <DialogTitle className="flex items-center">
             <CalendarPlus className="text-blue-600 mr-2 w-5 h-5" />
@@ -225,8 +225,11 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Card className="bg-blue-50 p-4">
+        <div className="max-h-[70vh] overflow-y-auto pr-2"
+             style={{ scrollbarWidth: 'thin', scrollbarColor: '#cbd5e1 #f1f5f9' }}
+        >
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <Card className="bg-blue-50 p-4">
             <div className="space-y-4">
               <div>
                 <div className="text-sm text-blue-600 mb-2">Chọn ngày</div>
@@ -384,8 +387,9 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
                 </>
               )}
             </Button>
-          </div>
-        </form>
+            </div>
+          </form>
+        </div>
       </DialogContent>
     </Dialog>
   );
