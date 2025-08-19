@@ -67,15 +67,13 @@ export default function AppointmentDetail() {
 
   const cancelMutation = useMutation({
     mutationFn: async (appointmentId: string) => {
-      return await apiRequest(`/api/appointments/${appointmentId}`, {
-        method: 'DELETE',
-      });
+      return await apiRequest('DELETE', `/api/appointments/${appointmentId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/appointments'] });
       toast({
         title: "Thành công",
-        description: "Đã hủy lịch hẹn thành công",
+        description: "Hủy lịch hẹn thành công và đã lưu vào lịch sử",
       });
       setLocation('/');
     },
@@ -89,7 +87,18 @@ export default function AppointmentDetail() {
   });
 
   const handleCancelAppointment = () => {
-    if (window.confirm('Bạn có chắc chắn muốn hủy lịch hẹn này không?')) {
+    if (!appointment) return;
+    
+    if (!canCancelAppointment(appointment.date, appointment.startTime)) {
+      toast({
+        title: "Không thể hủy",
+        description: "Không thể hủy lịch hẹn trong vòng 30 phút trước giờ bắt đầu",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (window.confirm('Bạn có chắc chắn muốn hủy lịch hẹn này không?\n\nThông tin lịch hẹn sẽ được lưu vào lịch sử.')) {
       cancelMutation.mutate(appointmentId!);
     }
   };
