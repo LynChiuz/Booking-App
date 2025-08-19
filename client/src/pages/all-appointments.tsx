@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDate } from "@/lib/date-utils";
 import { getEndTime, isTimeSlotPast, canCancelAppointment } from "@/lib/time-utils";
 import { 
@@ -25,6 +26,7 @@ import type { Appointment } from "@shared/schema";
 export default function AllAppointments() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
+  const [timeFilter, setTimeFilter] = useState<"all" | "past" | "today" | "future">("all");
 
   // Get all appointments for recent dates
   const { data: allAppointments = [], isLoading } = useQuery({
@@ -62,7 +64,7 @@ export default function AllAppointments() {
     },
   });
 
-  // Filter appointments based on search and date
+  // Filter appointments based on search, date, and time
   const filteredAppointments = allAppointments.filter(appointment => {
     const matchesSearch = !searchTerm || 
       appointment.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -71,7 +73,32 @@ export default function AllAppointments() {
     
     const matchesDate = !selectedDate || appointment.date === selectedDate;
     
-    return matchesSearch && matchesDate;
+    // Time filter logic
+    let matchesTime = true;
+    if (timeFilter !== "all") {
+      const appointmentDateTime = new Date(`${appointment.date}T${appointment.startTime}`);
+      const now = new Date();
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const tomorrow = new Date(today);
+      tomorrow.setDate(today.getDate() + 1);
+      
+      switch (timeFilter) {
+        case "past":
+          matchesTime = appointmentDateTime < now;
+          break;
+        case "today":
+          const appointmentDate = new Date(appointment.date);
+          appointmentDate.setHours(0, 0, 0, 0);
+          matchesTime = appointmentDate.getTime() === today.getTime();
+          break;
+        case "future":
+          matchesTime = appointmentDateTime > now;
+          break;
+      }
+    }
+    
+    return matchesSearch && matchesDate && matchesTime;
   });
 
   const getAppointmentStatus = (appointment: Appointment) => {
@@ -129,7 +156,7 @@ export default function AllAppointments() {
       {/* Filters */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <Card className="p-4">
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid md:grid-cols-3 gap-4">
             <div>
               <label className="text-sm font-medium text-gray-700 mb-2 block">
                 Tìm kiếm
@@ -148,6 +175,22 @@ export default function AllAppointments() {
             </div>
             <div>
               <label className="text-sm font-medium text-gray-700 mb-2 block">
+                Lọc theo thời gian
+              </label>
+              <Select value={timeFilter} onValueChange={(value: "all" | "past" | "today" | "future") => setTimeFilter(value)}>
+                <SelectTrigger data-testid="select-time-filter">
+                  <SelectValue placeholder="Chọn thời gian" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tất cả</SelectItem>
+                  <SelectItem value="past">Đã qua</SelectItem>
+                  <SelectItem value="today">Hôm nay</SelectItem>
+                  <SelectItem value="future">Tương lai</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700 mb-2 block">
                 Lọc theo ngày
               </label>
               <Input
@@ -159,7 +202,7 @@ export default function AllAppointments() {
             </div>
           </div>
           
-          {(searchTerm || selectedDate) && (
+          {(searchTerm || selectedDate || timeFilter !== "all") && (
             <div className="mt-4 pt-4 border-t border-gray-200">
               <div className="flex items-center justify-between">
                 <span className="text-sm text-gray-600">
@@ -171,6 +214,7 @@ export default function AllAppointments() {
                   onClick={() => {
                     setSearchTerm("");
                     setSelectedDate("");
+                    setTimeFilter("all");
                   }}
                   data-testid="button-clear-filters"
                 >
@@ -188,10 +232,10 @@ export default function AllAppointments() {
           <Card className="p-8 text-center">
             <CalendarDays className="w-16 h-16 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              {searchTerm || selectedDate ? "Không tìm thấy lịch hẹn" : "Chưa có lịch hẹn nào"}
+              {searchTerm || selectedDate || timeFilter !== "all" ? "Không tìm thấy lịch hẹn" : "Chưa có lịch hẹn nào"}
             </h3>
             <p className="text-gray-600 mb-4">
-              {searchTerm || selectedDate ? 
+              {searchTerm || selectedDate || timeFilter !== "all" ? 
                 "Thử điều chỉnh bộ lọc để tìm kiếm lịch hẹn khác" : 
                 "Hãy đặt lịch hẹn đầu tiên của bạn"
               }

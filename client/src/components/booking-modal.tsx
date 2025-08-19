@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
-import { CalendarPlus, Clock, Info, X } from "lucide-react";
+import { CalendarPlus, Clock, Info, X, AlertCircle } from "lucide-react";
 import { getEndTime } from "@/lib/time-utils";
 import { formatDate } from "@/lib/date-utils";
 
@@ -26,11 +26,67 @@ export function BookingModal({ isOpen, onClose, selectedTime, selectedDate, onSu
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerNote, setCustomerNote] = useState("");
+  const [nameError, setNameError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+
+  const validateName = (name: string): boolean => {
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setNameError("Vui lòng nhập tên");
+      return false;
+    }
+    
+    if (trimmedName.length < 2) {
+      setNameError("Tên phải có ít nhất 2 ký tự");
+      return false;
+    }
+    
+    if (trimmedName.length > 50) {
+      setNameError("Tên không được quá 50 ký tự");
+      return false;
+    }
+    
+    // Check for valid characters (letters, spaces, Vietnamese characters)
+    const nameRegex = /^[a-zA-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơƯĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀỀỂưăạảấầẩẫậắằẳẵặẹẻẽềềểỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụủứừỬỮỰỲỴÝỶỸửữựỳỵýỷỹ\s]+$/;
+    if (!nameRegex.test(trimmedName)) {
+      setNameError("Tên chỉ được chứa chữ cái và khoảng trắng");
+      return false;
+    }
+    
+    setNameError("");
+    return true;
+  };
+
+  const validatePhone = (phone: string): boolean => {
+    const trimmedPhone = phone.trim();
+    
+    // Phone is optional, so empty is valid
+    if (!trimmedPhone) {
+      setPhoneError("");
+      return true;
+    }
+    
+    // Remove all spaces and dashes for validation
+    const cleanPhone = trimmedPhone.replace(/[\s\-]/g, '');
+    
+    // Check Vietnamese phone number format (more comprehensive)
+    const phoneRegex = /^(\+84|84|0)((3[2-9])|(5[689])|(7[06-9])|(8[1-689])|(9[0-46-9]))\d{7}$/;
+    if (!phoneRegex.test(cleanPhone)) {
+      setPhoneError("Số điện thoại không hợp lệ. VD: 0912345678, 0356789123");
+      return false;
+    }
+    
+    setPhoneError("");
+    return true;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!customerName.trim()) {
+    const isValidName = validateName(customerName);
+    const isValidPhone = validatePhone(customerPhone);
+
+    if (!isValidName || !isValidPhone) {
       return;
     }
 
@@ -45,6 +101,8 @@ export function BookingModal({ isOpen, onClose, selectedTime, selectedDate, onSu
     setCustomerName("");
     setCustomerPhone("");
     setCustomerNote("");
+    setNameError("");
+    setPhoneError("");
     onClose();
   };
 
@@ -83,10 +141,24 @@ export function BookingModal({ isOpen, onClose, selectedTime, selectedDate, onSu
               type="text"
               required
               value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
+              onChange={(e) => {
+                setCustomerName(e.target.value);
+                if (e.target.value.trim()) {
+                  validateName(e.target.value);
+                } else {
+                  setNameError("");
+                }
+              }}
               placeholder="Nhập tên của bạn"
+              className={nameError ? "border-red-500" : ""}
               data-testid="input-customer-name"
             />
+            {nameError && (
+              <div className="flex items-center space-x-1 mt-1">
+                <AlertCircle className="w-4 h-4 text-red-500" />
+                <span className="text-sm text-red-600">{nameError}</span>
+              </div>
+            )}
           </div>
 
           <div>
@@ -97,10 +169,20 @@ export function BookingModal({ isOpen, onClose, selectedTime, selectedDate, onSu
               id="customerPhone"
               type="tel"
               value={customerPhone}
-              onChange={(e) => setCustomerPhone(e.target.value)}
-              placeholder="Số điện thoại liên hệ"
+              onChange={(e) => {
+                setCustomerPhone(e.target.value);
+                validatePhone(e.target.value);
+              }}
+              placeholder="VD: 0912345678"
+              className={phoneError ? "border-red-500" : ""}
               data-testid="input-customer-phone"
             />
+            {phoneError && (
+              <div className="flex items-center space-x-1 mt-1">
+                <AlertCircle className="w-4 h-4 text-red-500" />
+                <span className="text-sm text-red-600">{phoneError}</span>
+              </div>
+            )}
           </div>
 
           <div>

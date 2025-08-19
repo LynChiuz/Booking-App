@@ -100,10 +100,10 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
     // Remove all spaces and dashes for validation
     const cleanPhone = trimmedPhone.replace(/[\s\-]/g, '');
     
-    // Check Vietnamese phone number format
-    const phoneRegex = /^(\+84|84|0)(3|5|7|8|9)\d{8}$/;
+    // Check Vietnamese phone number format (more comprehensive)
+    const phoneRegex = /^(\+84|84|0)((3[2-9])|(5[689])|(7[06-9])|(8[1-689])|(9[0-46-9]))\d{7}$/;
     if (!phoneRegex.test(cleanPhone)) {
-      setPhoneError("Số điện thoại không hợp lệ (VD: 0912345678)");
+      setPhoneError("Số điện thoại không hợp lệ. VD: 0912345678, 0356789123");
       return false;
     }
     
