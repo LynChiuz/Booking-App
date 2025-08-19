@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ interface CustomBookingModalProps {
   onClose: () => void;
   selectedDate: string;
   onSubmit: (data: {
+    date: string;
     startTime: string;
     endTime: string;
     customerName: string;
@@ -24,13 +25,40 @@ interface CustomBookingModalProps {
 }
 
 export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, isLoading }: CustomBookingModalProps) {
+  const [appointmentDate, setAppointmentDate] = useState(selectedDate);
   const [startTime, setStartTime] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerNote, setCustomerNote] = useState("");
   const [timeError, setTimeError] = useState("");
+  const [dateError, setDateError] = useState("");
 
-  const validateTime = (time: string): boolean => {
+  // Update appointmentDate when selectedDate changes
+  useEffect(() => {
+    setAppointmentDate(selectedDate);
+  }, [selectedDate]);
+
+  const validateDate = (date: string): boolean => {
+    if (!date) {
+      setDateError("Vui lòng chọn ngày");
+      return false;
+    }
+
+    const selectedDate = new Date(date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    selectedDate.setHours(0, 0, 0, 0);
+
+    if (selectedDate < today) {
+      setDateError("Không thể đặt lịch cho ngày đã qua");
+      return false;
+    }
+
+    setDateError("");
+    return true;
+  };
+
+  const validateTime = (time: string, date: string): boolean => {
     if (!time) {
       setTimeError("Vui lòng chọn giờ bắt đầu");
       return false;
@@ -53,14 +81,36 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
       return false;
     }
 
+    // Check if appointment time is in the past
+    const selectedDate = new Date(date);
+    const appointmentDateTime = new Date(selectedDate);
+    appointmentDateTime.setHours(hours, minutes, 0, 0);
+    
+    if (appointmentDateTime <= new Date()) {
+      setTimeError("Không thể đặt lịch cho thời gian đã qua");
+      return false;
+    }
+
     setTimeError("");
     return true;
+  };
+
+  const handleDateChange = (date: string) => {
+    setAppointmentDate(date);
+    if (date) {
+      validateDate(date);
+      if (startTime) {
+        validateTime(startTime, date);
+      }
+    } else {
+      setDateError("");
+    }
   };
 
   const handleTimeChange = (time: string) => {
     setStartTime(time);
     if (time) {
-      validateTime(time);
+      validateTime(time, appointmentDate);
     } else {
       setTimeError("");
     }
@@ -73,13 +123,14 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
       return;
     }
 
-    if (!validateTime(startTime)) {
+    if (!validateDate(appointmentDate) || !validateTime(startTime, appointmentDate)) {
       return;
     }
 
     const endTime = getEndTime(startTime);
 
     onSubmit({
+      date: appointmentDate,
       startTime,
       endTime,
       customerName: customerName.trim(),
@@ -89,11 +140,13 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
   };
 
   const handleClose = () => {
+    setAppointmentDate(selectedDate);
     setStartTime("");
     setCustomerName("");
     setCustomerPhone("");
     setCustomerNote("");
     setTimeError("");
+    setDateError("");
     onClose();
   };
 
@@ -118,8 +171,20 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Card className="bg-blue-50 p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
+            <div className="space-y-4">
+              <div>
+                <div className="text-sm text-blue-600 mb-2">Chọn ngày</div>
+                <Input
+                  type="date"
+                  value={appointmentDate}
+                  onChange={(e) => handleDateChange(e.target.value)}
+                  min={new Date().toISOString().split('T')[0]}
+                  className="bg-white"
+                  data-testid="input-appointment-date"
+                />
+              </div>
+              
+              <div>
                 <div className="text-sm text-blue-600 mb-2">Chọn giờ bắt đầu</div>
                 <Input
                   type="time"
@@ -127,27 +192,30 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
                   onChange={(e) => handleTimeChange(e.target.value)}
                   min="07:00"
                   max="18:30"
-                  className="bg-white mb-2"
+                  className="bg-white"
                   data-testid="input-start-time"
                 />
-                {startTime && (
-                  <div className="text-sm">
-                    <span className="font-semibold text-blue-800">
-                      {startTime} - {getEndTimeDisplay()}
-                    </span>
-                    <div className="text-blue-600">{formatDate(selectedDate)}</div>
-                  </div>
-                )}
               </div>
-              <Clock className="text-blue-600 w-6 h-6 ml-3" />
+
+              {appointmentDate && startTime && (
+                <div className="text-sm bg-white rounded p-2 border">
+                  <span className="font-semibold text-blue-800">
+                    {startTime} - {getEndTimeDisplay()}
+                  </span>
+                  <div className="text-blue-600">{formatDate(appointmentDate)}</div>
+                </div>
+              )}
             </div>
           </Card>
 
-          {timeError && (
+          {(dateError || timeError) && (
             <Card className="bg-red-50 border border-red-200 p-3">
               <div className="flex items-start space-x-2">
                 <AlertCircle className="text-red-600 mt-0.5 w-4 h-4 flex-shrink-0" />
-                <div className="text-sm text-red-800">{timeError}</div>
+                <div className="text-sm text-red-800">
+                  {dateError && <div>{dateError}</div>}
+                  {timeError && <div>{timeError}</div>}
+                </div>
               </div>
             </Card>
           )}
@@ -224,7 +292,7 @@ export function CustomBookingModal({ isOpen, onClose, selectedDate, onSubmit, is
             <Button
               type="submit"
               className="flex-1 flex items-center justify-center space-x-2"
-              disabled={isLoading || !customerName.trim() || !startTime || !!timeError}
+              disabled={isLoading || !customerName.trim() || !appointmentDate || !startTime || !!timeError || !!dateError}
               data-testid="button-confirm-booking"
             >
               {isLoading ? (

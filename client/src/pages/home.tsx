@@ -38,6 +38,7 @@ export default function Home() {
   // Create appointment mutation
   const createAppointmentMutation = useMutation({
     mutationFn: async (data: {
+      date?: string;
       startTime?: string;
       endTime?: string;
       customerName: string;
@@ -45,7 +46,7 @@ export default function Home() {
       customerNote: string;
     }) => {
       const appointmentData = {
-        date: selectedDate,
+        date: data.date || selectedDate,
         startTime: data.startTime || selectedTime,
         endTime: data.endTime || getEndTime(selectedTime),
         customerName: data.customerName,
@@ -56,7 +57,9 @@ export default function Home() {
       const response = await apiRequest('POST', '/api/appointments', appointmentData);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (newAppointment, variables) => {
+      const appointmentDate = variables.date || selectedDate;
+      queryClient.invalidateQueries({ queryKey: ['/api/appointments', appointmentDate] });
       queryClient.invalidateQueries({ queryKey: ['/api/appointments', selectedDate] });
       setShowBookingModal(false);
       setShowCustomBookingModal(false);
@@ -138,13 +141,23 @@ export default function Home() {
   };
 
   const handleCustomBookingSubmit = (data: {
+    date: string;
     startTime: string;
     endTime: string;
     customerName: string;
     customerPhone: string;
     customerNote: string;
   }) => {
-    createAppointmentMutation.mutate(data);
+    createAppointmentMutation.mutate({
+      ...data,
+      startTime: data.startTime,
+      endTime: data.endTime,
+    });
+    
+    // Update selectedDate if different to refresh the view
+    if (data.date !== selectedDate) {
+      setSelectedDate(data.date);
+    }
   };
 
   return (

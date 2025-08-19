@@ -59,14 +59,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      // Validate date (not in the past)
+      const appointmentDate = new Date(validatedData.date);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      appointmentDate.setHours(0, 0, 0, 0);
+      
+      if (appointmentDate < today) {
+        return res.status(400).json({ 
+          message: "Không thể đặt lịch cho ngày đã qua" 
+        });
+      }
+
       // Validate business hours (7:00 - 19:00)
       const startHour = parseInt(validatedData.startTime.split(':')[0]);
+      const startMinute = parseInt(validatedData.startTime.split(':')[1]);
       const endHour = parseInt(validatedData.endTime.split(':')[0]);
       const endMinute = parseInt(validatedData.endTime.split(':')[1]);
       
-      if (startHour < 7 || endHour > 19 || (endHour === 19 && endMinute > 0)) {
+      if (startHour < 7 || startHour >= 19) {
         return res.status(400).json({ 
           message: "Giờ hoạt động từ 07:00 đến 19:00" 
+        });
+      }
+      
+      if (endHour > 19 || (endHour === 19 && endMinute > 0)) {
+        return res.status(400).json({ 
+          message: "Lịch hẹn sẽ kết thúc sau 19:00. Vui lòng chọn giờ sớm hơn" 
+        });
+      }
+
+      // Validate appointment time is not in the past
+      const appointmentDateTime = new Date(validatedData.date);
+      appointmentDateTime.setHours(startHour, startMinute, 0, 0);
+      
+      if (appointmentDateTime <= new Date()) {
+        return res.status(400).json({ 
+          message: "Không thể đặt lịch cho thời gian đã qua" 
+        });
+      }
+
+      // Validate appointment duration (should be exactly 30 minutes)
+      const startTime = new Date(`2000-01-01T${validatedData.startTime}`);
+      const endTime = new Date(`2000-01-01T${validatedData.endTime}`);
+      const durationMinutes = (endTime.getTime() - startTime.getTime()) / (1000 * 60);
+      
+      if (durationMinutes !== 30) {
+        return res.status(400).json({ 
+          message: "Mỗi lịch hẹn phải có thời gian chính xác 30 phút" 
         });
       }
 
